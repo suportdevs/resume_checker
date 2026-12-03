@@ -4,3 +4,4 @@ server/node_modules/
 .env
 .env.local
 .next/
+client/tsconfig.tsbuildinfo

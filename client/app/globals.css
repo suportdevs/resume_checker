@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+/* Palette: deep ink background, electric lime as the signature accent, violet as support. */
+@theme {
+  --color-ink-950: #07080c;
+  --color-ink-900: #0c0e14;
+  --color-ink-800: #141720;
+  --color-ink-700: #1e2230;
+  --color-ink-600: #2a2f40;
+  --color-mist: #9aa3b8;
+  --color-lime: #c8f53c;
+  --color-lime-soft: #e4ff8f;
+  --color-violet: #8f7cff;
+  --color-coral: #ff6b5e;
+  --color-amber: #ffbf47;
+  --color-sky: #5cc8ff;
+  /* next/font variables use distinct names; reusing --font-display here would be circular */
+  --font-sans: var(--font-geist);
+  --font-display: var(--font-bricolage);
+  --font-mono: var(--font-geist-mono);
+}
+
+html { color-scheme: dark; }
+
+body {
+  background: var(--color-ink-950);
+  color: #e9ecf3;
+}
+
+/* Soft aurora + film grain behind everything — gives the app its own texture. */
+.aurora {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+}
+.aurora::before, .aurora::after {
+  content: ""; position: absolute; border-radius: 9999px; filter: blur(110px); opacity: .35;
+}
+.aurora::before { width: 46rem; height: 46rem; top: -18rem; left: -12rem; background: radial-gradient(circle, #8f7cff 0%, transparent 65%); }
+.aurora::after { width: 40rem; height: 40rem; top: 10rem; right: -16rem; background: radial-gradient(circle, #c8f53c 0%, transparent 60%); opacity: .16; }
+.grain {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.grid-lines {
+  background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(30,34,48,.72), rgba(20,23,32,.72));
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 1.25rem;
+  backdrop-filter: blur(14px);
+}
+
+.text-gradient {
+  background: linear-gradient(100deg, #e4ff8f 0%, #c8f53c 40%, #8f7cff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+@keyframes fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.fade-up { animation: fade-up .6s cubic-bezier(.2,.7,.2,1) both; }
+
+@keyframes scan { 0% { top: 0%; } 50% { top: 100%; } 100% { top: 0%; } }
+.scan-line { animation: scan 2.4s ease-in-out infinite; }
+
+::selection { background: #c8f53c; color: #07080c; }
+
+/* Printing the report gives a clean, light PDF. */
+@media print {
+  .aurora, .grain, nav, footer, .no-print { display: none !important; }
+  body { background: #fff; color: #111; }
+  .card { background: #fff; border-color: #ddd; backdrop-filter: none; break-inside: avoid; }
+  .print-show { display: block !important; }
+  /* force dark text for the dark-themed report, but keep resume accent colors */
+  body:not(:has(.resume-print)) * { color: #111 !important; }
+
+  /* Resume builder: print only the paper, unscaled, with real margins on every page. */
+  .resume-builder-root { padding: 0 !important; max-width: none !important; }
+  .resume-builder-root > .grid { display: block !important; }
+  .resume-print-col { display: block !important; }
+  .resume-print-sticky { position: static !important; }
+  .resume-print-wrap { overflow: visible !important; padding: 0 !important; background: none !important; border-radius: 0 !important; }
+  .resume-print-size { width: auto !important; min-height: 0 !important; }
+  .resume-print { transform: none !important; box-shadow: none !important; page: resume; }
+  .resume-print .resume-paper { min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+}
+/* named page: zero side margins (paper has its own padding), consistent top/bottom margins */
+@page resume { size: A4; margin: 14mm 0; }
