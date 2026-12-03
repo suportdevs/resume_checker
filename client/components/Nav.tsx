@@ -49,7 +49,7 @@ export default function Nav() {
                 <ChevronDown size={15} className="text-mist" />
               </button>
               {open && (
-                <div className="card absolute right-0 mt-2 w-56 overflow-hidden p-1.5 shadow-2xl fade-up" style={{ animationDuration: ".2s" }}>
+                <div className="card menu-solid absolute right-0 mt-2 w-56 overflow-hidden p-1.5 shadow-2xl fade-up" style={{ animationDuration: ".2s" }}>
                   <div className="px-3 py-2 text-xs text-mist">
                     <p className="truncate text-sm text-white">{user.name}</p>
                     <p className="truncate">{user.email}</p>

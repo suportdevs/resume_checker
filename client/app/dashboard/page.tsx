@@ -56,7 +56,7 @@ function ResumeCard({ r, onDuplicate, onDelete }: { r: ResumeListItem; onDuplica
             <MoreHorizontal size={18} />
           </button>
           {menu && (
-            <div className="card absolute bottom-full right-0 z-10 mb-1 w-40 p-1 text-sm shadow-2xl">
+            <div className="card menu-solid absolute bottom-full right-0 z-10 mb-1 w-40 p-1 text-sm shadow-2xl">
               <Link href={`/builder/${r.id}`} className="flex items-center gap-2 rounded-md px-2.5 py-2 hover:bg-white/5"><Pencil size={14} /> Edit</Link>
               <button onMouseDown={onDuplicate} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 hover:bg-white/5"><Copy size={14} /> Duplicate</button>
               <button onMouseDown={onDelete} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-coral hover:bg-coral/10"><Trash2 size={14} /> Delete</button>

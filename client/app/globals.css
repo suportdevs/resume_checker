@@ -52,6 +52,11 @@ body {
   border-radius: 1.25rem;
   backdrop-filter: blur(14px);
 }
+/* Dropdowns float over content: a translucent .card lets text behind bleed through, so go fully opaque. */
+.card.menu-solid {
+  background: linear-gradient(180deg, #1e2230, #141720);
+  backdrop-filter: none;
+}
 
 .text-gradient {
   background: linear-gradient(100deg, #e4ff8f 0%, #c8f53c 40%, #8f7cff 100%);

@@ -55,7 +55,7 @@ export default function DownloadMenu({ resumeId, beforeDownload, onPrint, onErro
         </button>
       )}
       {open && (
-        <div className={`card absolute right-0 z-50 w-64 p-1.5 shadow-2xl ${variant === "compact" ? "bottom-full mb-1" : "mt-2"}`}>
+        <div className={`card menu-solid absolute right-0 z-50 w-64 p-1.5 shadow-2xl ${variant === "compact" ? "bottom-full mb-1" : "mt-2"}`}>
           {OPTIONS.map(({ format, label, hint, icon: Icon }) => (
             <button key={format} disabled={busy !== null} onClick={() => run(format)}
               className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-white/5 disabled:opacity-50">
