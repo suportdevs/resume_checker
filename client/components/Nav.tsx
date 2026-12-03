@@ -38,6 +38,7 @@ export default function Nav() {
           <Link href={user ? "/dashboard" : "/register"} className="hidden rounded-lg px-3 py-2 text-mist hover:text-white sm:flex sm:items-center sm:gap-1.5">
             <FileText size={15} /> Resume Builder
           </Link>
+          <Link href="/docs" className="rounded-lg px-2 py-2 text-mist hover:text-white sm:px-3">Docs</Link>
           {loading ? (
             <span className="ml-2 h-9 w-24 animate-pulse rounded-lg bg-white/5" />
           ) : user ? (
@@ -66,8 +67,8 @@ export default function Nav() {
             </div>
           ) : (
             <>
-              <Link href="/login" className="ml-2 rounded-lg px-3 py-2 text-mist hover:text-white">Log in</Link>
-              <Link href="/register" className="rounded-lg bg-white px-4 py-2 font-medium text-ink-950 hover:bg-lime">Sign up free</Link>
+              <Link href="/login" className="rounded-lg px-2 py-2 text-mist hover:text-white sm:ml-2 sm:px-3">Log in</Link>
+              <Link href="/register" className="whitespace-nowrap rounded-lg bg-white px-2.5 py-2 font-medium text-ink-950 hover:bg-lime sm:px-4">Sign up free</Link>
             </>
           )}
         </div>

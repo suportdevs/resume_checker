@@ -26,6 +26,10 @@ Everything is free and runs locally. The analysis is rule-based, so there is no 
   - browse and delete any resume or scan
 - **Who is admin**: the **first account registered becomes admin**. You can also set `ADMIN_EMAIL` so that email becomes admin on sign-up. Admins can promote others from the panel.
 
+## Documentation
+
+[বাংলায় প্রজেক্ট ডকুমেন্টেশন](client/docs/PROJECT.md) is also available from the app's **Docs** menu.
+
 ## Stack
 - `client/`: Next.js 16 (App Router) + Tailwind CSS v4 + lucide-react
 - `server/`: Node.js + Express, multer (uploads in memory), unpdf (PDF), mammoth (DOCX), pg
@@ -62,6 +66,15 @@ npm run dev                              # API on :5000, web on :3000
 Open http://localhost:3000.
 
 If Postgres can't be reached, scanning still works. Only History is disabled, and the server logs the reason.
+
+## Production deployment
+
+1. Run the Express app on the backend host from `server/` with `npm ci` and `npm start`. Set `DATABASE_URL` to the hosted PostgreSQL connection string and `JWT_SECRET` to a persistent random secret. Use the port assigned by the host, or forward HTTPS to port 5000 if you manage the reverse proxy.
+2. Point `api.resume.dealerhisab.com` to the backend host and enable TLS for that exact hostname. Confirm `https://api.resume.dealerhisab.com/api/health` returns `{"ok":true,"db":true}`.
+3. Import the repository into Vercel with the **Next.js** preset and **Root Directory** set to `client`. The tracked `client/.env.production` supplies the API URL. If `NEXT_PUBLIC_API_URL` is already set in Vercel, update it to `https://api.resume.dealerhisab.com` and redeploy.
+4. Set `CLIENT_ORIGIN` on the backend to the Vercel production URL, with `https://` and no trailing slash. Restart the backend and test login and a resume upload from that URL.
+
+For local development, `client/.env.local` can keep `NEXT_PUBLIC_API_URL=http://localhost:5000`. It also overrides `.env.production` when you run a production build on your machine. Vercel builds from Git use the tracked production value.
 
 ## API
 | Method | Path | Description |
