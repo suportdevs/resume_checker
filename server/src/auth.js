@@ -51,10 +51,10 @@ router.post('/register', async (req, res, next) => {
     const hash = await bcrypt.hash(password, 10);
     // First account becomes admin (no default admin password to leak); ADMIN_EMAIL also gets admin.
     const { rows } = await db.query(
-      `INSERT INTO users (name, email, password_hash, role)
-       VALUES ($1, $2, $3, CASE WHEN NOT EXISTS (SELECT 1 FROM users) OR $2 = $4 THEN 'admin' ELSE 'user' END)
+      `INSERT INTO users (id, name, email, password_hash, role)
+       VALUES ($5, $1, $2, $3, CASE WHEN NOT EXISTS (SELECT 1 FROM users) OR $2 = $4 THEN 'admin' ELSE 'user' END)
        RETURNING *`,
-      [name, email, hash, (process.env.ADMIN_EMAIL || '').toLowerCase()]
+      [name, email, hash, (process.env.ADMIN_EMAIL || '').toLowerCase(), require('crypto').randomUUID()]
     );
     res.status(201).json({ token: sign(rows[0]), user: publicUser(rows[0]) });
   } catch (err) {

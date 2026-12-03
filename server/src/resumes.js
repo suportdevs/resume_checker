@@ -77,8 +77,8 @@ router.post('/', async (req, res, next) => {
   try {
     const c = clean({ title: 'Untitled resume', template: 'modern', accent: '#2563eb', data: {}, ...req.body });
     const { rows } = await db.query(
-      'INSERT INTO resumes (user_id, title, template, accent, data) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-      [req.user.id, c.title, c.template, c.accent, c.data]);
+      'INSERT INTO resumes (id, user_id, title, template, accent, data) VALUES ($6, $1, $2, $3, $4, $5) RETURNING *',
+      [req.user.id, c.title, c.template, c.accent, c.data, require('crypto').randomUUID()]);
     res.status(201).json(rows[0]);
   } catch (err) { next(err); }
 });
@@ -104,8 +104,8 @@ router.post('/:id/duplicate', async (req, res, next) => {
     const r = await findOwn(req, res);
     if (!r) return;
     const { rows } = await db.query(
-      'INSERT INTO resumes (user_id, title, template, accent, data) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-      [req.user.id, `${r.title} (copy)`.slice(0, 120), r.template, r.accent, r.data]);
+      'INSERT INTO resumes (id, user_id, title, template, accent, data) VALUES ($6, $1, $2, $3, $4, $5) RETURNING *',
+      [req.user.id, `${r.title} (copy)`.slice(0, 120), r.template, r.accent, r.data, require('crypto').randomUUID()]);
     res.status(201).json(rows[0]);
   } catch (err) { next(err); }
 });

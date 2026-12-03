@@ -1,4 +1,5 @@
-require('dotenv').config();
+// Resolve .env relative to this file: hosts like cPanel/LiteSpeed start node from a different cwd.
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const express = require('express');
 const cors = require('cors');
 const multer = require('multer');
@@ -15,7 +16,15 @@ const UUID_RE = /^[0-9a-f-]{36}$/i;
 
 // exposedHeaders: browsers hide Content-Disposition from cross-origin JS unless allowed,
 // and the client needs it to save downloads under the right filename.
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:3000', exposedHeaders: ['Content-Disposition'] }));
+// CLIENT_ORIGIN may be a comma-separated list. Browsers compare the exact origin, so a value
+// typed without "https://" or with a trailing "/" silently fails CORS — normalize it here.
+const ORIGINS = (process.env.CLIENT_ORIGIN || 'http://localhost:3000')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean)
+  .map((o) => (/^https?:\/\//.test(o) ? o : `https://${o}`));
+console.log(`[cors] Allowed origins: ${ORIGINS.join(', ')}`);
+app.use(cors({ origin: ORIGINS, exposedHeaders: ['Content-Disposition'] }));
 app.use(express.json({ limit: '1mb' }));
 
 // Keep files in memory: we only need the text, never persist the original upload.
@@ -96,5 +105,6 @@ app.use((err, req, res, next) => {
 });
 
 db.initDb()
-  .catch((err) => console.error('[db] init failed:', err.message))
+  // Full message + PG code (e.g. 42883 = missing function, 42501 = permission denied) for host logs.
+  .catch((err) => console.error(`[db] init failed (${err.code || 'no code'}): ${err.message}`))
   .finally(() => app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`)));

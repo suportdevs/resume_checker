@@ -1,4 +1,5 @@
 const { Pool } = require('pg');
+const { randomUUID } = require('crypto');
 
 let pool = null;
 let ready = false;
@@ -11,6 +12,11 @@ async function initDb() {
     console.warn('[db] DATABASE_URL not set — accounts and history disabled.');
     return false;
   }
+  // Log target without the password so misconfigured env vars are visible in host logs.
+  try {
+    const u = new URL(url);
+    console.log(`[db] Connecting as "${decodeURIComponent(u.username)}" to ${u.hostname}:${u.port || 5432}${u.pathname} (password length ${decodeURIComponent(u.password).length})`);
+  } catch { console.warn('[db] DATABASE_URL is not a valid URL.'); }
   try {
     pool = new Pool({ connectionString: url });
     await pool.query('SELECT 1');
@@ -27,7 +33,7 @@ async function initDb() {
   // Idempotent schema: safe to run on every start, also upgrades older installs.
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      id UUID PRIMARY KEY,
       name TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
@@ -35,7 +41,7 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     CREATE TABLE IF NOT EXISTS analyses (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      id UUID PRIMARY KEY,
       file_name TEXT NOT NULL,
       job_title TEXT,
       score INTEGER NOT NULL,
@@ -46,7 +52,7 @@ async function initDb() {
     CREATE INDEX IF NOT EXISTS analyses_created_at_idx ON analyses (created_at DESC);
     CREATE INDEX IF NOT EXISTS analyses_user_idx ON analyses (user_id, created_at DESC);
     CREATE TABLE IF NOT EXISTS resumes (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      id UUID PRIMARY KEY,
       user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       title TEXT NOT NULL,
       template TEXT NOT NULL DEFAULT 'modern',
@@ -59,7 +65,8 @@ async function initDb() {
     CREATE INDEX IF NOT EXISTS resumes_user_idx ON resumes (user_id, updated_at DESC);
   `);
   ready = true;
-  console.log('[db] Connected and schema ready.');
+  const { rows: [v] } = await pool.query('SHOW server_version');
+  console.log(`[db] Connected (PostgreSQL ${v.server_version}) and schema ready.`);
   return true;
 }
 
@@ -83,8 +90,8 @@ const query = (text, params) => pool.query(text, params);
 
 async function saveAnalysis({ fileName, jobTitle, score, result, userId = null }) {
   const { rows } = await pool.query(
-    'INSERT INTO analyses (file_name, job_title, score, result, user_id) VALUES ($1, $2, $3, $4, $5) RETURNING id, created_at',
-    [fileName, jobTitle || null, score, result, userId]
+    'INSERT INTO analyses (id, file_name, job_title, score, result, user_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at',
+    [randomUUID(), fileName, jobTitle || null, score, result, userId]
   );
   return rows[0];
 }
