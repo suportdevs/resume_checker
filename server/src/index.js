@@ -13,7 +13,9 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:3000' }));
+// exposedHeaders: browsers hide Content-Disposition from cross-origin JS unless allowed,
+// and the client needs it to save downloads under the right filename.
+app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:3000', exposedHeaders: ['Content-Disposition'] }));
 app.use(express.json({ limit: '1mb' }));
 
 // Keep files in memory: we only need the text, never persist the original upload.
