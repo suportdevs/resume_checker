@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, FileText, Globe, History, LayoutDashboard, LogOut, ScanLine, Shield, UserCog } from "lucide-react";
+import { Check, ChevronDown, FileText, Globe, History, LayoutDashboard, LogOut, ScanLine, Shield, UserCog } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 
@@ -13,10 +13,15 @@ export default function Nav() {
   const { t, lang, setLang } = useT();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [langOpen, setLangOpen] = useState(false);
+  const langRef = useRef<HTMLDivElement>(null);
 
-  // close the account menu on outside click
+  // close the account and language menus on outside click
   useEffect(() => {
-    const onDown = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setOpen(false); };
+    const onDown = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setOpen(false);
+      if (!langRef.current?.contains(e.target as Node)) setLangOpen(false);
+    };
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
   }, []);
@@ -41,15 +46,25 @@ export default function Nav() {
             <FileText size={15} /> {t("nav.builder")}
           </Link>
           <Link href="/docs" className="rounded-lg px-2 py-2 text-mist hover:text-white sm:px-3">{t("nav.docs")}</Link>
-          {/* language switch: active language highlighted */}
-          <div className="ml-1 flex items-center gap-0.5 rounded-lg border border-white/10 bg-ink-800/60 p-0.5 text-xs" aria-label="Language">
-            <Globe size={14} className="mx-1 text-mist" />
-            {(["en", "bn"] as const).map((l) => (
-              <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
-                className={`rounded-md px-2 py-1 font-medium transition ${lang === l ? "bg-lime text-ink-950" : "text-mist hover:text-white"}`}>
-                {l === "en" ? "EN" : "বাংলা"}
-              </button>
-            ))}
+          {/* language dropdown */}
+          <div ref={langRef} className="relative ml-1">
+            <button onClick={() => setLangOpen(!langOpen)} aria-haspopup="listbox" aria-expanded={langOpen} aria-label="Language"
+              className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-mist hover:bg-white/5 hover:text-white">
+              <Globe size={14} />
+              <span className="font-medium">{lang === "en" ? "EN" : "বাংলা"}</span>
+              <ChevronDown size={13} className={`transition ${langOpen ? "rotate-180" : ""}`} />
+            </button>
+            {langOpen && (
+              <div role="listbox" className="card menu-solid absolute right-0 mt-2 w-40 overflow-hidden p-1.5 shadow-2xl fade-up" style={{ animationDuration: ".2s" }}>
+                {([["en", "English"], ["bn", "বাংলা"]] as const).map(([l, name]) => (
+                  <button key={l} role="option" aria-selected={lang === l} onClick={() => { setLang(l); setLangOpen(false); }}
+                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left hover:bg-white/5 ${lang === l ? "text-lime" : ""}`}>
+                    {name}
+                    {lang === l && <Check size={15} />}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           {loading ? (
             <span className="ml-2 h-9 w-24 animate-pulse rounded-lg bg-white/5" />
