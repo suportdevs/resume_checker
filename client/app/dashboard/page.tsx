@@ -7,22 +7,27 @@ import { ArrowUpRight, Copy, FilePlus2, FileText, Loader2, MoreHorizontal, Penci
 import RequireAuth from "@/components/RequireAuth";
 import DownloadMenu from "@/components/builder/DownloadMenu";
 import { useAuth } from "@/lib/auth";
+import { useT } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/messages";
 import {
   createResume, deleteResume, duplicateResume, listReports, listResumes, scoreColor,
   type HistoryItem, type ResumeListItem,
 } from "@/lib/api";
 import { emptyResume, sampleResume } from "@/lib/resume";
 
-const timeAgo = (iso: string) => {
+type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
+
+const timeAgo = (iso: string, t: T) => {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  if (s < 60) return t("dash.justNow");
+  if (s < 3600) return t("dash.mAgo", { n: Math.floor(s / 60) });
+  if (s < 86400) return t("dash.hAgo", { n: Math.floor(s / 3600) });
   return new Date(iso).toLocaleDateString();
 };
 
 function ResumeCard({ r, onDuplicate, onDelete }: { r: ResumeListItem; onDuplicate: () => void; onDelete: () => void }) {
   const [menu, setMenu] = useState(false);
+  const { t } = useT();
   return (
     <div className="card group relative flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:border-white/15">
       {/* mini "paper" thumbnail in the resume's accent color */}
@@ -48,18 +53,18 @@ function ResumeCard({ r, onDuplicate, onDelete }: { r: ResumeListItem; onDuplica
       <div className="flex items-start gap-2 p-4">
         <Link href={`/builder/${r.id}`} className="min-w-0 flex-1">
           <p className="truncate font-medium group-hover:text-lime">{r.title}</p>
-          <p className="truncate text-xs text-mist">{r.job_title || r.full_name || "No title yet"} · {r.template} · {timeAgo(r.updated_at)}</p>
+          <p className="truncate text-xs text-mist">{r.job_title || r.full_name || t("dash.noTitle")} · {t(`b.${r.template}` as MessageKey)} · {timeAgo(r.updated_at, t)}</p>
         </Link>
         <DownloadMenu resumeId={r.id} variant="compact" onError={(m) => alert(m)} />
         <div className="relative">
-          <button onClick={() => setMenu(!menu)} onBlur={() => setTimeout(() => setMenu(false), 150)} className="rounded-lg p-1.5 text-mist hover:bg-white/5 hover:text-white" aria-label="More actions">
+          <button onClick={() => setMenu(!menu)} onBlur={() => setTimeout(() => setMenu(false), 150)} className="rounded-lg p-1.5 text-mist hover:bg-white/5 hover:text-white" aria-label={t("dash.more")}>
             <MoreHorizontal size={18} />
           </button>
           {menu && (
             <div className="card menu-solid absolute bottom-full right-0 z-10 mb-1 w-40 p-1 text-sm shadow-2xl">
-              <Link href={`/builder/${r.id}`} className="flex items-center gap-2 rounded-md px-2.5 py-2 hover:bg-white/5"><Pencil size={14} /> Edit</Link>
-              <button onMouseDown={onDuplicate} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 hover:bg-white/5"><Copy size={14} /> Duplicate</button>
-              <button onMouseDown={onDelete} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-coral hover:bg-coral/10"><Trash2 size={14} /> Delete</button>
+              <Link href={`/builder/${r.id}`} className="flex items-center gap-2 rounded-md px-2.5 py-2 hover:bg-white/5"><Pencil size={14} /> {t("dash.edit")}</Link>
+              <button onMouseDown={onDuplicate} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 hover:bg-white/5"><Copy size={14} /> {t("dash.duplicate")}</button>
+              <button onMouseDown={onDelete} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-coral hover:bg-coral/10"><Trash2 size={14} /> {t("dash.delete")}</button>
             </div>
           )}
         </div>
@@ -71,6 +76,7 @@ function ResumeCard({ r, onDuplicate, onDelete }: { r: ResumeListItem; onDuplica
 function Dashboard() {
   const { user } = useAuth();
   const router = useRouter();
+  const { t } = useT();
   const [resumes, setResumes] = useState<ResumeListItem[] | null>(null);
   const [scans, setScans] = useState<HistoryItem[]>([]);
   const [error, setError] = useState("");
@@ -86,7 +92,7 @@ function Dashboard() {
     setCreating(true);
     try {
       const data = kind === "sample" ? sampleResume(user!.name, user!.email) : emptyResume(user!.name, user!.email);
-      const r = await createResume({ title: kind === "sample" ? "My Resume (example)" : "Untitled resume", data });
+      const r = await createResume({ title: kind === "sample" ? t("dash.exampleTitle") : t("dash.untitled"), data });
       router.push(`/builder/${r.id}`);
     } catch (e) {
       setError((e as Error).message);
@@ -104,7 +110,7 @@ function Dashboard() {
   }
 
   async function remove(id: string) {
-    if (!confirm("Delete this resume permanently?")) return;
+    if (!confirm(t("dash.confirmDelete"))) return;
     const prev = resumes;
     setResumes((l) => l?.filter((r) => r.id !== id) ?? null);
     try { await deleteResume(id); } catch (e) { setResumes(prev); setError((e as Error).message); }
@@ -117,22 +123,22 @@ function Dashboard() {
     <div className="mx-auto max-w-6xl px-5 py-12">
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end fade-up">
         <div>
-          <p className="mb-2 font-mono text-xs uppercase tracking-[.2em] text-lime">Dashboard</p>
-          <h1 className="font-display text-4xl font-bold tracking-tight">Hi, {user!.name.split(" ")[0]} 👋</h1>
-          <p className="mt-1 text-mist">Build, tailor and score your resumes in one place.</p>
+          <p className="mb-2 font-mono text-xs uppercase tracking-[.2em] text-lime">{t("dash.eyebrow")}</p>
+          <h1 className="font-display text-4xl font-bold tracking-tight">{t("dash.hi", { name: user!.name.split(" ")[0] })}</h1>
+          <p className="mt-1 text-mist">{t("dash.sub")}</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/#check" className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm hover:bg-white/5"><ScanLine size={16} /> Scan a file</Link>
-          <button onClick={() => setPicker(true)} className="inline-flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-sm font-semibold text-ink-950 hover:bg-lime-soft"><FilePlus2 size={16} /> New resume</button>
+          <Link href="/#check" className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm hover:bg-white/5"><ScanLine size={16} /> {t("dash.scanFile")}</Link>
+          <button onClick={() => setPicker(true)} className="inline-flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-sm font-semibold text-ink-950 hover:bg-lime-soft"><FilePlus2 size={16} /> {t("dash.newResume")}</button>
         </div>
       </div>
 
       <div className="mb-10 grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
-          ["Resumes", resumes?.length ?? "–", "#c8f53c"],
-          ["ATS scans", scans.length, "#8f7cff"],
-          ["Best score", best ?? "–", best !== null ? scoreColor(best) : "#9aa3b8"],
-          ["Average score", avg ?? "–", avg !== null ? scoreColor(avg) : "#9aa3b8"],
+          [t("dash.statResumes"), resumes?.length ?? "–", "#c8f53c"],
+          [t("dash.statScans"), scans.length, "#8f7cff"],
+          [t("dash.statBest"), best ?? "–", best !== null ? scoreColor(best) : "#9aa3b8"],
+          [t("dash.statAvg"), avg ?? "–", avg !== null ? scoreColor(avg) : "#9aa3b8"],
         ].map(([l, v, c]) => (
           <div key={l as string} className="card p-5">
             <p className="text-xs uppercase tracking-wider text-mist">{l}</p>
@@ -143,26 +149,26 @@ function Dashboard() {
 
       {error && <p className="mb-4 rounded-xl border border-coral/30 bg-coral/10 px-4 py-3 text-sm text-coral">{error}</p>}
 
-      <h2 className="mb-4 font-display text-xl font-semibold">My resumes</h2>
+      <h2 className="mb-4 font-display text-xl font-semibold">{t("dash.myResumes")}</h2>
       {resumes === null ? (
         <div className="flex justify-center py-16"><Loader2 className="animate-spin text-lime" /></div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <button onClick={() => setPicker(true)} className="flex min-h-64 flex-col items-center justify-center rounded-[1.25rem] border-2 border-dashed border-white/10 text-mist transition hover:border-lime/50 hover:text-lime">
             <FilePlus2 size={28} />
-            <p className="mt-3 font-medium">Create new resume</p>
-            <p className="text-xs">ATS-friendly templates</p>
+            <p className="mt-3 font-medium">{t("dash.createNew")}</p>
+            <p className="text-xs">{t("dash.templates")}</p>
           </button>
           {resumes.map((r) => <ResumeCard key={r.id} r={r} onDuplicate={() => duplicate(r.id)} onDelete={() => remove(r.id)} />)}
         </div>
       )}
 
       <div className="mb-4 mt-12 flex items-center justify-between">
-        <h2 className="font-display text-xl font-semibold">Recent scans</h2>
-        {scans.length > 0 && <Link href="/history" className="text-sm text-mist hover:text-lime">View all →</Link>}
+        <h2 className="font-display text-xl font-semibold">{t("dash.recentScans")}</h2>
+        {scans.length > 0 && <Link href="/history" className="text-sm text-mist hover:text-lime">{t("dash.viewAll")}</Link>}
       </div>
       {scans.length === 0 ? (
-        <p className="card p-8 text-center text-sm text-mist">No scans yet. Run an ATS check from the builder or <Link href="/#check" className="text-lime">upload a file</Link>.</p>
+        <p className="card p-8 text-center text-sm text-mist">{t("dash.noScans")} <Link href="/#check" className="text-lime">{t("dash.uploadFile")}</Link>.</p>
       ) : (
         <div className="space-y-2">
           {scans.slice(0, 5).map((s) => (
@@ -170,7 +176,7 @@ function Dashboard() {
               <span className="grid h-11 w-11 place-items-center rounded-lg font-display font-bold" style={{ background: `${scoreColor(s.score)}1a`, color: scoreColor(s.score) }}>{s.score}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium group-hover:text-lime">{s.file_name}</p>
-                <p className="truncate text-xs text-mist">{timeAgo(s.created_at)} · {s.grade}{s.match_rate !== null && ` · ${s.match_rate}% match`}</p>
+                <p className="truncate text-xs text-mist">{timeAgo(s.created_at, t)} · {s.grade}{s.match_rate !== null && ` · ${t("dash.match", { n: s.match_rate })}`}</p>
               </div>
               <ArrowUpRight size={16} className="text-white/30" />
             </Link>
@@ -182,22 +188,22 @@ function Dashboard() {
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => !creating && setPicker(false)}>
           <div className="card w-full max-w-xl p-6 fade-up" style={{ animationDuration: ".25s" }} onClick={(e) => e.stopPropagation()}>
             <div className="mb-5 flex items-center justify-between">
-              <h2 className="font-display text-xl font-semibold">Start a new resume</h2>
+              <h2 className="font-display text-xl font-semibold">{t("dash.startNew")}</h2>
               <button onClick={() => setPicker(false)} className="rounded-lg p-1.5 text-mist hover:bg-white/5"><X size={18} /></button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <button disabled={creating} onClick={() => create("blank")} className="rounded-xl border border-white/10 p-5 text-left transition hover:border-lime/50 hover:bg-lime/5 disabled:opacity-50">
                 <FileText className="text-lime" />
-                <p className="mt-3 font-semibold">Blank resume</p>
-                <p className="mt-1 text-sm text-mist">Start from scratch with guided sections.</p>
+                <p className="mt-3 font-semibold">{t("dash.blank")}</p>
+                <p className="mt-1 text-sm text-mist">{t("dash.blankSub")}</p>
               </button>
               <button disabled={creating} onClick={() => create("sample")} className="rounded-xl border border-white/10 p-5 text-left transition hover:border-violet/50 hover:bg-violet/5 disabled:opacity-50">
                 <Sparkles className="text-violet" />
-                <p className="mt-3 font-semibold">Start from example</p>
-                <p className="mt-1 text-sm text-mist">A high-scoring sample you can edit.</p>
+                <p className="mt-3 font-semibold">{t("dash.example")}</p>
+                <p className="mt-1 text-sm text-mist">{t("dash.exampleSub")}</p>
               </button>
             </div>
-            {creating && <p className="mt-4 flex items-center justify-center gap-2 text-sm text-mist"><Loader2 size={15} className="animate-spin" /> Creating…</p>}
+            {creating && <p className="mt-4 flex items-center justify-center gap-2 text-sm text-mist"><Loader2 size={15} className="animate-spin" /> {t("dash.creating")}</p>}
           </div>
         </div>
       )}

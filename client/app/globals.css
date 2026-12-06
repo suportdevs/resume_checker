@@ -15,9 +15,9 @@
   --color-amber: #ffbf47;
   --color-sky: #5cc8ff;
   /* next/font variables use distinct names; reusing --font-display here would be circular */
-  --font-sans: var(--font-geist);
-  --font-display: var(--font-bricolage);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist), var(--font-bengali);
+  --font-display: var(--font-bricolage), var(--font-bengali);
+  --font-mono: var(--font-geist-mono), var(--font-bengali);
 }
 
 html { color-scheme: dark; }
@@ -92,3 +92,6 @@ body {
 }
 /* named page: zero side margins (paper has its own padding), consistent top/bottom margins */
 @page resume { size: A4; margin: 14mm 0; }
+
+/* Bengali has tall vowel signs above/below the line; tight display leading clips them. */
+html:lang(bn) .font-display { line-height: 1.3; }

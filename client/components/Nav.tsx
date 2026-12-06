@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, FileText, History, LayoutDashboard, LogOut, ScanLine, Shield, UserCog } from "lucide-react";
+import { ChevronDown, FileText, Globe, History, LayoutDashboard, LogOut, ScanLine, Shield, UserCog } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { useT } from "@/lib/i18n";
 
 export default function Nav() {
   const { user, loading, signOut } = useAuth();
   const router = useRouter();
+  const { t, lang, setLang } = useT();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -20,10 +22,10 @@ export default function Nav() {
   }, []);
 
   const items = [
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/history", label: "Scan history", icon: History },
-    { href: "/account", label: "Account", icon: UserCog },
-    ...(user?.role === "admin" ? [{ href: "/admin", label: "Admin panel", icon: Shield }] : []),
+    { href: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
+    { href: "/history", label: t("nav.history"), icon: History },
+    { href: "/account", label: t("nav.account"), icon: UserCog },
+    ...(user?.role === "admin" ? [{ href: "/admin", label: t("nav.admin"), icon: Shield }] : []),
   ];
 
   return (
@@ -34,11 +36,21 @@ export default function Nav() {
           ResuScan
         </Link>
         <div className="flex items-center gap-1 text-sm">
-          <Link href="/#check" className="hidden rounded-lg px-3 py-2 text-mist hover:text-white sm:block">ATS Check</Link>
+          <Link href="/#check" className="hidden rounded-lg px-3 py-2 text-mist hover:text-white sm:block">{t("nav.atsCheck")}</Link>
           <Link href={user ? "/dashboard" : "/register"} className="hidden rounded-lg px-3 py-2 text-mist hover:text-white sm:flex sm:items-center sm:gap-1.5">
-            <FileText size={15} /> Resume Builder
+            <FileText size={15} /> {t("nav.builder")}
           </Link>
-          <Link href="/docs" className="rounded-lg px-2 py-2 text-mist hover:text-white sm:px-3">Docs</Link>
+          <Link href="/docs" className="rounded-lg px-2 py-2 text-mist hover:text-white sm:px-3">{t("nav.docs")}</Link>
+          {/* language switch: active language highlighted */}
+          <div className="ml-1 flex items-center gap-0.5 rounded-lg border border-white/10 bg-ink-800/60 p-0.5 text-xs" aria-label="Language">
+            <Globe size={14} className="mx-1 text-mist" />
+            {(["en", "bn"] as const).map((l) => (
+              <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
+                className={`rounded-md px-2 py-1 font-medium transition ${lang === l ? "bg-lime text-ink-950" : "text-mist hover:text-white"}`}>
+                {l === "en" ? "EN" : "বাংলা"}
+              </button>
+            ))}
+          </div>
           {loading ? (
             <span className="ml-2 h-9 w-24 animate-pulse rounded-lg bg-white/5" />
           ) : user ? (
@@ -60,15 +72,15 @@ export default function Nav() {
                     </Link>
                   ))}
                   <button onClick={() => { signOut(); setOpen(false); router.push("/"); }} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-coral hover:bg-coral/10">
-                    <LogOut size={16} /> Log out
+                    <LogOut size={16} /> {t("nav.logout")}
                   </button>
                 </div>
               )}
             </div>
           ) : (
             <>
-              <Link href="/login" className="rounded-lg px-2 py-2 text-mist hover:text-white sm:ml-2 sm:px-3">Log in</Link>
-              <Link href="/register" className="whitespace-nowrap rounded-lg bg-white px-2.5 py-2 font-medium text-ink-950 hover:bg-lime sm:px-4">Sign up free</Link>
+              <Link href="/login" className="rounded-lg px-2 py-2 text-mist hover:text-white sm:ml-2 sm:px-3">{t("nav.login")}</Link>
+              <Link href="/register" className="whitespace-nowrap rounded-lg bg-white px-2.5 py-2 font-medium text-ink-950 hover:bg-lime sm:px-4">{t("nav.signup")}</Link>
             </>
           )}
         </div>

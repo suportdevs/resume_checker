@@ -4,13 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Briefcase, Check, FileText, Loader2, UploadCloud, X, ClipboardType, AlertCircle } from "lucide-react";
 import { analyze, cacheReport } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 const ACCEPT = ".pdf,.docx,.txt";
 const MAX_MB = 5;
-const STEPS = ["Extracting text like an ATS would", "Detecting sections & contact info", "Scoring impact and wording", "Matching keywords", "Writing your suggestions"];
+const STEPS = ["an.step1", "an.step2", "an.step3", "an.step4", "an.step5"] as const;
 
 export default function Analyzer() {
   const router = useRouter();
+  const { t } = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<"file" | "text">("file");
   const [file, setFile] = useState<File | null>(null);
@@ -33,8 +35,8 @@ export default function Analyzer() {
     setError("");
     if (!f) return;
     const ext = f.name.split(".").pop()?.toLowerCase();
-    if (!ext || !["pdf", "docx", "txt"].includes(ext)) return setError("Please upload a PDF, DOCX or TXT file.");
-    if (f.size > MAX_MB * 1024 * 1024) return setError(`File is too large (max ${MAX_MB} MB).`);
+    if (!ext || !["pdf", "docx", "txt"].includes(ext)) return setError(t("an.badType"));
+    if (f.size > MAX_MB * 1024 * 1024) return setError(t("an.tooLarge", { mb: MAX_MB }));
     setFile(f);
   }
 
@@ -76,12 +78,12 @@ export default function Analyzer() {
           ))}
           <div className="scan-line absolute left-0 right-0 h-0.5 bg-lime shadow-[0_0_16px_4px_rgba(200,245,60,.6)]" />
         </div>
-        <h3 className="font-display text-2xl font-semibold">Scanning your resume…</h3>
+        <h3 className="font-display text-2xl font-semibold">{t("an.scanning")}</h3>
         <ul className="mt-6 w-full max-w-xs space-y-2.5 text-left text-sm">
           {STEPS.map((s, i) => (
             <li key={s} className={`flex items-center gap-2.5 transition ${i <= step ? "text-white" : "text-white/30"}`}>
               {i < step ? <Check size={16} className="text-lime" /> : i === step ? <Loader2 size={16} className="animate-spin text-lime" /> : <span className="h-4 w-4 rounded-full border border-white/20" />}
-              {s}
+              {t(s)}
             </li>
           ))}
         </ul>
@@ -95,11 +97,11 @@ export default function Analyzer() {
         {/* Left: resume */}
         <div className="rounded-2xl bg-ink-900/60 p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="font-display text-lg font-semibold">1. Your resume</h3>
+            <h3 className="font-display text-lg font-semibold">{t("an.yourResume")}</h3>
             <div className="flex rounded-lg bg-ink-800 p-0.5 text-xs">
               {(["file", "text"] as const).map((m) => (
                 <button key={m} onClick={() => setMode(m)} className={`rounded-md px-3 py-1.5 transition ${mode === m ? "bg-ink-600 text-white" : "text-mist hover:text-white"}`}>
-                  {m === "file" ? "Upload" : "Paste text"}
+                  {m === "file" ? t("an.upload") : t("an.paste")}
                 </button>
               ))}
             </div>
@@ -110,9 +112,9 @@ export default function Analyzer() {
               <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-lime/30 bg-lime/5 p-6 text-center">
                 <FileText className="mb-3 text-lime" size={36} />
                 <p className="max-w-full truncate font-medium">{file.name}</p>
-                <p className="mt-1 text-xs text-mist">{(file.size / 1024).toFixed(0)} KB · ready to scan</p>
+                <p className="mt-1 text-xs text-mist">{t("an.ready", { kb: (file.size / 1024).toFixed(0) })}</p>
                 <button onClick={() => setFile(null)} className="mt-4 inline-flex items-center gap-1 text-xs text-mist hover:text-coral">
-                  <X size={14} /> Remove
+                  <X size={14} /> {t("an.remove")}
                 </button>
               </div>
             ) : (
@@ -127,9 +129,9 @@ export default function Analyzer() {
                 <span className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-white/5 transition group-hover:scale-110 group-hover:bg-lime group-hover:text-ink-950">
                   <UploadCloud size={22} />
                 </span>
-                <p className="font-medium">Drop your resume here</p>
-                <p className="mt-1 text-sm text-mist">or <span className="text-lime underline underline-offset-4">browse files</span></p>
-                <p className="mt-4 text-xs text-white/40">PDF, DOCX or TXT · up to {MAX_MB} MB</p>
+                <p className="font-medium">{t("an.drop")}</p>
+                <p className="mt-1 text-sm text-mist">{t("an.or")} <span className="text-lime underline underline-offset-4">{t("an.browse")}</span></p>
+                <p className="mt-4 text-xs text-white/40">{t("an.formats", { mb: MAX_MB })}</p>
               </button>
             )
           ) : (
@@ -138,7 +140,7 @@ export default function Analyzer() {
               <textarea
                 value={resumeText}
                 onChange={(e) => setResumeText(e.target.value)}
-                placeholder="Paste the full text of your resume…"
+                placeholder={t("an.pastePh")}
                 className="h-56 w-full resize-none rounded-xl border border-white/10 bg-ink-800/60 p-3 pl-9 text-sm outline-none placeholder:text-white/30 focus:border-lime/50"
               />
             </div>
@@ -149,22 +151,22 @@ export default function Analyzer() {
         {/* Right: job */}
         <div className="rounded-2xl bg-ink-900/60 p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="font-display text-lg font-semibold">2. Target job</h3>
-            <span className="rounded-full bg-violet/15 px-2.5 py-1 text-xs text-violet">Optional · recommended</span>
+            <h3 className="font-display text-lg font-semibold">{t("an.targetJob")}</h3>
+            <span className="rounded-full bg-violet/15 px-2.5 py-1 text-xs text-violet">{t("an.optional")}</span>
           </div>
           <div className="relative mb-2">
             <Briefcase size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
             <input
               value={jobTitle}
               onChange={(e) => setJobTitle(e.target.value)}
-              placeholder="Job title, e.g. Frontend Developer"
+              placeholder={t("an.jobTitlePh")}
               className="w-full rounded-xl border border-white/10 bg-ink-800/60 py-2.5 pl-9 pr-3 text-sm outline-none placeholder:text-white/30 focus:border-violet/60"
             />
           </div>
           <textarea
             value={jd}
             onChange={(e) => setJd(e.target.value)}
-            placeholder="Paste the job description to see which keywords you're missing…"
+            placeholder={t("an.jdPh")}
             className="h-[10.6rem] w-full resize-none rounded-xl border border-white/10 bg-ink-800/60 p-3 text-sm outline-none placeholder:text-white/30 focus:border-violet/60"
           />
         </div>
@@ -177,13 +179,13 @@ export default function Analyzer() {
       )}
 
       <div className="flex flex-col items-center justify-between gap-3 px-4 py-4 sm:flex-row">
-        <p className="text-xs text-mist">🔒 Files are processed in memory and never stored.</p>
+        <p className="text-xs text-mist">{t("an.privacy")}</p>
         <button
           onClick={submit}
           disabled={!canSubmit}
           className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-lime px-6 py-3 font-semibold text-ink-950 transition hover:bg-lime-soft disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
         >
-          Scan my resume <ArrowRight size={18} className="transition group-hover:translate-x-0.5" />
+          {t("an.submit")} <ArrowRight size={18} className="transition group-hover:translate-x-0.5" />
         </button>
       </div>
     </div>
